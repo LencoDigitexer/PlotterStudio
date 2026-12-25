@@ -22,6 +22,14 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'bambuplot-studio' });
 });
 
+// Explicit Yandex Webmaster verification file (prevents SPA fallback interception)
+app.get('/yandex_9bd8536754c995b7.html', (_req, res) => {
+  res
+    .status(200)
+    .type('text/html; charset=utf-8')
+    .send(`<html>\n    <head>\n        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">\n    </head>\n    <body>Verification: 9bd8536754c995b7</body>\n</html>\n`);
+});
+
 // Test FTPS:990 + MQTT:8883 connection and fetch SD files + status
 app.post('/api/printer/test', async (req, res) => {
   try {
