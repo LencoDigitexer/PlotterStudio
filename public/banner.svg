@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="BambuPlot Studio Banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17191c"/>
+      <stop offset="52%" stop-color="#222529"/>
+      <stop offset="100%" stop-color="#15231c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="76%" cy="52%" r="44%">
+      <stop offset="0%" stop-color="#00ae42" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#00ae42" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="peiGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <pattern id="noteGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M 12 0 L 0 0 0 12" fill="none" stroke="#3b82f6" stroke-opacity="0.26" stroke-width="0.9"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1280" height="420" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="420" rx="20" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1279" height="419" rx="19.5" fill="none" stroke="#34383e"/>
+
+  <!-- Left copy block -->
+  <g transform="translate(68 78)">
+    <!-- Brand Mark -->
+    <rect x="0" y="0" width="54" height="54" rx="12" fill="#00ae42"/>
+    <g fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(11 11) scale(1.33)">
+      <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+      <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+      <path d="M2 2l7.586 7.586"/>
+    </g>
+
+    <text x="72" y="25" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#00ae42" letter-spacing="2.2">OPEN SOURCE · BAMBU LAB A1</text>
+    <text x="72" y="51" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#cbd5e1">Pen Plotter Slicer</text>
+
+    <text x="0" y="128" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="60" font-weight="800" fill="#ffffff" letter-spacing="-1.6">BambuPlot Studio</text>
+    <text x="0" y="172" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="400" fill="#9ca3af">
+      2D/3D слайсер для рисования ручкой: рукопись + LaTeX,
+    </text>
+    <text x="0" y="200" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="400" fill="#9ca3af">
+      многоцветные SVG/PDF/PNG, калибровка и сырой .gcode по FTPS.
+    </text>
+
+    <!-- Feature specs row -->
+    <g transform="translate(0 238)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="600">
+      <rect x="0" y="0" width="114" height="30" rx="6" fill="#2c3036" stroke="#3f454d"/>
+      <text x="57" y="19.5" text-anchor="middle" fill="#e5e7eb">FTPS :990</text>
+
+      <rect x="126" y="0" width="122" height="30" rx="6" fill="#2c3036" stroke="#3f454d"/>
+      <text x="187" y="19.5" text-anchor="middle" fill="#e5e7eb">MQTT :8883</text>
+
+      <rect x="260" y="0" width="136" height="30" rx="6" fill="#2c3036" stroke="#3f454d"/>
+      <text x="328" y="19.5" text-anchor="middle" fill="#00ae42">No .3MF · No Heat</text>
+
+      <rect x="408" y="0" width="136" height="30" rx="6" fill="#2c3036" stroke="#3f454d"/>
+      <text x="476" y="19.5" text-anchor="middle" fill="#e5e7eb">4-Corner Homogr.</text>
+    </g>
+  </g>
+
+  <!-- Right isometric 3D Textured PEI Plate + Notebook mockup -->
+  <g transform="translate(765 56)">
+    <!-- Plate shadow -->
+    <polygon points="220,318 456,222 254,116 18,212" fill="#000000" fill-opacity="0.38"/>
+
+    <!-- Textured PEI Plate base -->
+    <polygon points="220,300 456,204 456,214 220,310" fill="#26292e"/>
+    <polygon points="18,204 220,300 220,310 18,214" fill="#1e2024"/>
+    <polygon points="220,300 456,204 254,98 18,194" fill="#32363c" stroke="#5b626d" stroke-width="1.5"/>
+    <polygon points="220,300 456,204 254,98 18,194" fill="url(#peiGrid)"/>
+
+    <!-- Paper sheet (5mm school notebook) -->
+    <g transform="translate(0 -4)">
+      <polygon points="218,266 376,201 236,128 78,193" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <polygon points="218,266 376,201 236,128 78,193" fill="url(#noteGrid)"/>
+      <!-- Red school notebook margin line -->
+      <line x1="108" y1="181" x2="248" y2="254" stroke="#ef4444" stroke-opacity="0.55" stroke-width="1.4"/>
+
+      <!-- Simulated handwritten blue cursive paths -->
+      <path d="M135 190 C145 182, 152 191, 162 184 C172 177, 178 186, 189 179 C198 173, 206 182, 219 174 C228 168, 236 175, 248 168" fill="none" stroke="#1d4ed8" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M158 205 C169 197, 178 205, 190 197 C202 190, 210 198, 222 190 C235 182, 244 189, 258 181 C268 175, 276 182, 286 175" fill="none" stroke="#1d4ed8" stroke-width="2.1" stroke-linecap="round"/>
+      <!-- Multi-color SVG overlay shape (red & green) -->
+      <circle cx="290" cy="206" r="14" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+      <path d="M210 232 L242 214 L268 232 Z" fill="none" stroke="#00ae42" stroke-width="1.9" stroke-linejoin="round"/>
+      <!-- Travel dashed line -->
+      <path d="M248 168 L158 205" fill="none" stroke="#ef4444" stroke-opacity="0.55" stroke-width="1.1" stroke-dasharray="4 3"/>
+
+      <!-- Neodymium Magnets with green safe clearance rings -->
+      <g>
+        <circle cx="88" cy="192" r="12" fill="none" stroke="#00ae42" stroke-opacity="0.55" stroke-width="1.2"/>
+        <ellipse cx="88" cy="192" rx="5.5" ry="3.8" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+      </g>
+      <g>
+        <circle cx="364" cy="201" r="12" fill="none" stroke="#00ae42" stroke-opacity="0.55" stroke-width="1.2"/>
+        <ellipse cx="364" cy="201" rx="5.5" ry="3.8" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+      </g>
+      <g>
+        <circle cx="236" cy="134" r="12" fill="none" stroke="#00ae42" stroke-opacity="0.55" stroke-width="1.2"/>
+        <ellipse cx="236" cy="134" rx="5.5" ry="3.8" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+      </g>
+    </g>
+
+    <!-- Stylized Pen Holder & Toolhead -->
+    <g transform="translate(262 114)">
+      <!-- Offset indicator line -->
+      <line x1="0" y1="68" x2="26" y2="56" stroke="#00ae42" stroke-width="2" stroke-dasharray="3 2"/>
+      <!-- Hotend carriage -->
+      <rect x="-18" y="8" width="36" height="36" rx="4" fill="#374151" stroke="#6b7280" stroke-width="1.2"/>
+      <rect x="-12" y="14" width="24" height="22" rx="2" fill="#d1d5db"/>
+      <rect x="-6" y="38" width="12" height="5" rx="1" fill="#00ae42"/>
+      <polygon points="-3,44 3,44 0,56" fill="#d4a04a"/>
+      <!-- Pen barrel -->
+      <rect x="21" y="-12" width="10" height="60" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1"/>
+      <rect x="19" y="18" width="14" height="11" rx="2" fill="#475569"/>
+      <polygon points="22,48 30,48 26,61" fill="#1d4ed8"/>
+    </g>
+
+    <!-- Corner plate badge -->
+    <text x="386" y="218" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="800" fill="#00ae42" transform="rotate(-22 386 218)">01</text>
+  </g>
+</svg>
