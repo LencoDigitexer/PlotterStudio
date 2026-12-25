@@ -43,10 +43,8 @@ jobs:
           VITE_BASE_PATH: ./
         run: npm run build
 
-      - name: Add SPA fallback, .nojekyll, and verification check
+      - name: Add SPA fallback and .nojekyll
         run: |
-          if [ -f public/yandex_9bd8536754c995b7.html ]; then cp public/yandex_9bd8536754c995b7.html dist/yandex_9bd8536754c995b7.html; fi
-          test -f dist/yandex_9bd8536754c995b7.html
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
 
