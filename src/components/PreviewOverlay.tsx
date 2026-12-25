@@ -13,9 +13,12 @@ import type {
   PreviewVisibility,
   SliceResult,
 } from '../core/types';
+import { ResizeHandle } from './ResizeHandle';
 import type { CameraPreset } from './Viewport3D';
 
 interface PreviewOverlayProps {
+  cardWidthPx: number;
+  onResizeCard: (deltaPx: number) => void;
   slice: SliceResult | null;
   activePageNum: number;
   onSelectPage: (pageNum: number) => void;
@@ -37,6 +40,8 @@ interface PreviewOverlayProps {
 }
 
 export function PreviewOverlay({
+  cardWidthPx,
+  onResizeCard,
   slice,
   activePageNum,
   onSelectPage,
@@ -113,9 +118,18 @@ export function PreviewOverlay({
           )}
         </div>
 
-        {/* Right Floating Panel: "Результат нарезки" (matching Bambu Studio screenshot) */}
+        {/* Right Floating Panel: "Результат нарезки" (resizable by dragging left edge) */}
         {isPreviewMode && slice && (
-          <div className="pointer-events-auto w-[276px] rounded-md bg-[#2e3033]/95 border border-[#1f2124] text-[#e5e7eb] shadow-xl overflow-hidden text-[12px]">
+          <div
+            style={{ width: cardWidthPx }}
+            className="pointer-events-auto relative flex rounded-md bg-[#2e3033]/95 border border-[#1f2124] text-[#e5e7eb] shadow-xl overflow-hidden text-[12px]"
+          >
+            <ResizeHandle
+              direction="left"
+              onResize={onResizeCard}
+              title="Потяните, чтобы изменить ширину панели результатов"
+            />
+            <div className="flex-1 min-w-0">
             <div className="px-3 py-2 bg-[#25272a] border-b border-[#3d4147] flex items-center justify-between">
               <span className="font-semibold text-[13px] text-white">Результат нарезки</span>
               <span className="font-mono tabular-nums text-[11px] text-[#00ae42]">
@@ -219,6 +233,7 @@ export function PreviewOverlay({
                   ))}
                 </div>
               </div>
+            </div>
             </div>
           </div>
         )}

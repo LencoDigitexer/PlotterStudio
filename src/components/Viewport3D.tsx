@@ -871,12 +871,13 @@ export function Viewport3D({
             pushSeg(buckets, col, x1, y1, z1, x2, y2, z2);
           }
         } else if (seg.kind === 'travel' && visibility.travel && (!isFuture || !isPreviewMode)) {
-          const ty = 0.55 + Math.min(8, seg.from[2]) * 0.45;
-          travelCoords.push(x1, ty, z1, x2, ty, z2);
+          const ty1 = Math.max(0.55, seg.from[2] - 0.5);
+          const ty2 = Math.max(0.55, seg.to[2] - 0.5);
+          travelCoords.push(x1, ty1, z1, x2, ty2, z2);
         } else if ((seg.kind === 'lift' || seg.kind === 'lower') && visibility.zLifts && !isFuture) {
           liftCoords.push(
-            x1, drawY + Math.max(0, seg.from[2] - 1) * 0.7, z1,
-            x2, drawY + Math.max(0, seg.to[2] - 1) * 0.7, z2,
+            x1, Math.max(drawY, seg.from[2] - 0.5), z1,
+            x2, Math.max(drawY, seg.to[2] - 0.5), z2,
           );
         } else if ((seg.kind === 'pause_color' || seg.kind === 'pause_page') && visibility.pauses) {
           pausePositions.push({

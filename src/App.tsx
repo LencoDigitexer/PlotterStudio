@@ -4,7 +4,9 @@ import { DeviceView } from './components/DeviceView';
 import { HomeView } from './components/HomeView';
 import { PreviewOverlay } from './components/PreviewOverlay';
 import { PrinterProfileModal } from './components/PrinterProfileModal';
+import { ResizeHandle } from './components/ResizeHandle';
 import { SidebarPrepare } from './components/SidebarPrepare';
+import { TextEditorPanel } from './components/TextEditorPanel';
 import { TopBar } from './components/TopBar';
 import { Viewport3D, type CameraPreset } from './components/Viewport3D';
 import { DEFAULT_DEMO_TEXT, resolvePaperGeometry } from './core/cursiveEngine';
@@ -37,6 +39,39 @@ import type {
 const LS_PROJECTS = 'bambuplot_projects_v1';
 const LS_CUSTOM_PRINTERS = 'bambuplot_printers_v1';
 const LS_DEVICE_PREFS = 'bambuplot_device_prefs_v1';
+const LS_PANEL_WIDTHS = 'bambuplot_panel_widths_v1';
+
+interface PanelWidths {
+  prepare: number;
+  calibration: number;
+  previewCard: number;
+  textEditor: number;
+}
+
+const DEFAULT_PANEL_WIDTHS: PanelWidths = {
+  prepare: 380,
+  calibration: 380,
+  previewCard: 290,
+  textEditor: 440,
+};
+
+function loadPanelWidths(): PanelWidths {
+  try {
+    const raw = localStorage.getItem(LS_PANEL_WIDTHS);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        prepare: Math.min(680, Math.max(280, Number(p.prepare) || DEFAULT_PANEL_WIDTHS.prepare)),
+        calibration: Math.min(640, Math.max(280, Number(p.calibration) || DEFAULT_PANEL_WIDTHS.calibration)),
+        previewCard: Math.min(540, Math.max(240, Number(p.previewCard) || DEFAULT_PANEL_WIDTHS.previewCard)),
+        textEditor: Math.min(820, Math.max(300, Number(p.textEditor) || DEFAULT_PANEL_WIDTHS.textEditor)),
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_PANEL_WIDTHS;
+}
 
 const BUILTIN_IDS = new Set(BUILTIN_PRINTER_PROFILES.map((p) => p.id));
 
@@ -60,6 +95,7 @@ function makePaperConfig(preset: PaperPresetId): PaperConfig {
 
 function makeDefaultCalibration(paper: PaperConfig, printer: PrinterProfile): CalibrationState {
   const g = resolvePaperGeometry(paper, printer);
+  const zHome = Math.max(printer.zPauseMm, printer.zUpMm, 20);
   return {
     enabled: false,
     mode: 'four_corner',
@@ -72,12 +108,12 @@ function makeDefaultCalibration(paper: PaperConfig, printer: PrinterProfile): Ca
     originShiftX: 0,
     originShiftY: 0,
     originRotationDeg: 0,
-    activeCorner: 'BL',
+    activeCorner: 'TL',
     liveJogEnabled: false,
     jogStepMm: 10,
-    virtualX: g.bedOffsetX,
-    virtualY: g.bedOffsetY,
-    virtualZ: printer.zUpMm,
+    virtualX: printer.pauseParkX,
+    virtualY: printer.pauseParkY,
+    virtualZ: zHome,
   };
 }
 
@@ -177,6 +213,26 @@ export default function App() {
   const [activeProjectId, setActiveProjectId] = useState<string>(() => loadSavedProjects()[0].id);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [printerModalOpen, setPrinterModalOpen] = useState(false);
+  const [panelWidths, setPanelWidths] = useState<PanelWidths>(loadPanelWidths);
+  const [textEditorObjId, setTextEditorObjId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_PANEL_WIDTHS, JSON.stringify(panelWidths));
+    } catch {
+      // ignore
+    }
+  }, [panelWidths]);
+
+  const resizePanel = useCallback(
+    (key: keyof PanelWidths, min: number, max: number) => (deltaPx: number) => {
+      setPanelWidths((prev) => ({
+        ...prev,
+        [key]: Math.min(max, Math.max(min, prev[key] + deltaPx)),
+      }));
+    },
+    [],
+  );
 
   // Device connection state (Access Code stays strictly in memory!)
   const [devicePrefs] = useState(loadDevicePrefs);
@@ -401,12 +457,13 @@ export default function App() {
     penHeadPos: [number, number, number] | null;
     activePenColor: string;
   } => {
+    const zHome = Math.max(activePrinter.zPauseMm, activePrinter.zUpMm, 20);
     if (activeTab === 'calibration') {
       return {
         penHeadPos: [
           activeProject.calibration.virtualX,
           activeProject.calibration.virtualY,
-          activeProject.calibration.virtualZ,
+          Math.max(activeProject.calibration.virtualZ, 0),
         ],
         activePenColor: activeProject.pens[0]?.color ?? '#1d4ed8',
       };
@@ -415,8 +472,11 @@ export default function App() {
       const seg = slice.timeline[Math.min(playbackSegIndex, slice.timeline.length - 1)];
       return { penHeadPos: seg.to, activePenColor: seg.color };
     }
-    return { penHeadPos: null, activePenColor: activeProject.pens[0]?.color ?? '#1d4ed8' };
-  }, [activeTab, activeProject.calibration, activeProject.pens, slice, playbackSegIndex]);
+    return {
+      penHeadPos: [activePrinter.pauseParkX, activePrinter.pauseParkY, zHome],
+      activePenColor: activeProject.pens[0]?.color ?? '#1d4ed8',
+    };
+  }, [activeTab, activeProject.calibration, activeProject.pens, activePrinter, slice, playbackSegIndex]);
 
   const visiblePenIds = useMemo(
     () => new Set(activeProject.pens.filter((p) => p.visible).map((p) => p.id)),
@@ -791,7 +851,9 @@ export default function App() {
         )}
 
         {activeTab === 'prepare' && (
+          <>
           <SidebarPrepare
+            widthPx={panelWidths.prepare}
             printers={printers}
             activePrinter={activePrinter}
             onSelectPrinter={(id) => updateProject((p) => ({ ...p, printerId: id }))}
@@ -911,6 +973,10 @@ export default function App() {
                 }),
               }))
             }
+            onOpenTextEditor={(objId) =>
+              setTextEditorObjId((prev) => (prev === objId ? null : objId))
+            }
+            textEditorOpen={Boolean(textEditorObjId)}
             optimizeOrder={optimizeOrder}
             onSetOptimizeOrder={setOptimizeOrder}
             insertColorPauses={insertColorPauses}
@@ -918,10 +984,47 @@ export default function App() {
             insertPagePauses={insertPagePauses}
             onSetInsertPagePauses={setInsertPagePauses}
           />
+          <ResizeHandle
+            direction="right"
+            onResize={resizePanel('prepare', 280, 680)}
+          />
+          {textEditorObjId && (() => {
+            const target = activeProject.objects.find(
+              (o): o is TextPlotObject => o.id === textEditorObjId && o.type === 'text',
+            );
+            if (!target) return null;
+            return (
+              <>
+                <TextEditorPanel
+                  obj={target}
+                  pens={activeProject.pens}
+                  widthPx={panelWidths.textEditor}
+                  onUpdate={(patch) =>
+                    updateProject((p) => ({
+                      ...p,
+                      objects: p.objects.map((o) =>
+                        o.id === target.id && o.type === 'text' ? { ...o, ...patch } : o,
+                      ),
+                    }))
+                  }
+                  onLoadCustomFont={(id, file) => void handleLoadCustomFont(id, file)}
+                  onClose={() => setTextEditorObjId(null)}
+                />
+                <ResizeHandle
+                  direction="right"
+                  onResize={resizePanel('textEditor', 300, 820)}
+                  title="Потяните, чтобы изменить ширину редактора текста"
+                />
+              </>
+            );
+          })()}
+          </>
         )}
 
         {activeTab === 'calibration' && (
+          <>
           <CalibrationView
+            widthPx={panelWidths.calibration}
             printer={activePrinter}
             paper={activeProject.paper}
             calibration={activeProject.calibration}
@@ -979,6 +1082,11 @@ export default function App() {
             onDownloadText={handleDownloadText}
             onNotify={notify}
           />
+          <ResizeHandle
+            direction="right"
+            onResize={resizePanel('calibration', 280, 640)}
+          />
+          </>
         )}
 
         {activeTab === 'device' && (
@@ -1020,6 +1128,8 @@ export default function App() {
             />
 
             <PreviewOverlay
+              cardWidthPx={panelWidths.previewCard}
+              onResizeCard={resizePanel('previewCard', 240, 540)}
               slice={slice}
               activePageNum={activePageNum}
               onSelectPage={setActivePageNum}

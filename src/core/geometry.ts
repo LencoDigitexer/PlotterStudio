@@ -151,9 +151,15 @@ export function describeCalibration(
   };
 }
 
-// ================= STROKE OPTIMIZATION (NEAREST NEIGHBOR + REVERSE) =================
-export function optimizeStrokeOrder(strokes: ColoredStroke[]): ColoredStroke[] {
+// ================= STROKE OPTIMIZATION (TOP-TO-BOTTOM + NEAREST NEIGHBOR) =================
+export function optimizeStrokeOrder(
+  strokes: ColoredStroke[],
+  options?: { startPoint?: Point2D; topToBottom?: boolean },
+): ColoredStroke[] {
   if (strokes.length <= 2) return strokes;
+  const startPoint: Point2D = options?.startPoint ?? [0, 999];
+  const topToBottom = options?.topToBottom ?? true;
+
   // Group strictly by penId so multi-color pen swaps stay grouped
   const byPen = new Map<string, ColoredStroke[]>();
   for (const s of strokes) {
@@ -162,10 +168,72 @@ export function optimizeStrokeOrder(strokes: ColoredStroke[]): ColoredStroke[] {
     else byPen.set(s.penId, [s]);
   }
   const result: ColoredStroke[] = [];
-  let cur: Point2D = [0, 0];
+  let cur: Point2D = startPoint;
+
+  const avgY = (s: ColoredStroke) => {
+    let sum = 0;
+    for (const p of s.points) sum += p[1];
+    return sum / Math.max(1, s.points.length);
+  };
 
   for (const group of byPen.values()) {
     const remaining = [...group];
+
+    if (topToBottom) {
+      // Group strokes into descending Y bands (~4.5 mm high) so handwriting flows top-to-bottom, left-to-right
+      const withY = remaining.map((s) => ({
+        s,
+        y: avgY(s),
+        minX: Math.min(...s.points.map((p) => p[0])),
+      }));
+      withY.sort((a, b) => b.y - a.y || a.minX - b.minX);
+
+      const bandHeight = 4.5;
+      const bands: ColoredStroke[][] = [];
+      let bandTop = -Infinity;
+      for (const item of withY) {
+        if (bands.length === 0 || bandTop - item.y > bandHeight) {
+          bands.push([item.s]);
+          bandTop = item.y;
+        } else {
+          bands[bands.length - 1].push(item.s);
+        }
+      }
+
+      for (const band of bands) {
+        // Within each horizontal line band, order nearest-neighbor starting from left/current cursor
+        const pool = [...band];
+        while (pool.length > 0) {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          let bestRev = false;
+          for (let i = 0; i < pool.length; i++) {
+            const pts = pool[i].points;
+            if (pts.length < 2) continue;
+            const pStart = pts[0];
+            const pEnd = pts[pts.length - 1];
+            const dStart = (pStart[0] - cur[0]) ** 2 + (pStart[1] - cur[1]) ** 2;
+            const dEnd = (pEnd[0] - cur[0]) ** 2 + (pEnd[1] - cur[1]) ** 2;
+            if (dStart < bestDist) {
+              bestDist = dStart;
+              bestIdx = i;
+              bestRev = false;
+            }
+            if (dEnd < bestDist) {
+              bestDist = dEnd;
+              bestIdx = i;
+              bestRev = true;
+            }
+          }
+          const picked = pool.splice(bestIdx, 1)[0];
+          const pts = bestRev ? [...picked.points].reverse() : picked.points;
+          result.push({ ...picked, points: pts });
+          if (pts.length) cur = pts[pts.length - 1];
+        }
+      }
+      continue;
+    }
+
     while (remaining.length > 0) {
       let bestIdx = 0;
       let bestDist = Infinity;
@@ -259,31 +327,41 @@ export function autoPlaceMagnets(
 ): Magnet[] {
   const clampedCount = Math.max(1, Math.min(12, Math.round(count)));
   const rHalf = shape === 'rect' ? Math.max(diameterMm, heightMm) / 2 : diameterMm / 2;
-  const edgeOffset = Math.max(3, rHalf * 0.55);
+  const edgeOffset = Math.max(1.5, rHalf * 0.3);
 
   const px0 = Math.max(printer.safeMinX + rHalf, paperRect.x + edgeOffset);
   const px1 = Math.min(printer.safeMaxX - rHalf, paperRect.x + paperRect.w - edgeOffset);
   const py0 = Math.max(printer.safeMinY + rHalf, paperRect.y + edgeOffset);
   const py1 = Math.min(printer.safeMaxY - rHalf, paperRect.y + paperRect.h - edgeOffset);
 
+  // Outer-edge anchors straddling the paper border so toolhead stays completely clear
+  const ox0 = Math.max(printer.safeMinX + rHalf, paperRect.x - rHalf * 0.25);
+  const ox1 = Math.min(printer.safeMaxX - rHalf, paperRect.x + paperRect.w + rHalf * 0.25);
+  const oy0 = Math.max(printer.safeMinY + rHalf, paperRect.y - rHalf * 0.25);
+  const oy1 = Math.min(printer.safeMaxY - rHalf, paperRect.y + paperRect.h + rHalf * 0.25);
+
   // Build rich perimeter anchor candidates
   const candidates: Array<{ x: number; y: number; priority: number }> = [
-    { x: px0, y: py1, priority: 10 }, // Top-Left corner
-    { x: px1, y: py1, priority: 10 }, // Top-Right corner
-    { x: px0, y: py0, priority: 10 }, // Bottom-Left corner
-    { x: px1, y: py0, priority: 10 }, // Bottom-Right corner
-    { x: (px0 + px1) / 2, y: py1, priority: 8 }, // Top-Mid
-    { x: (px0 + px1) / 2, y: py0, priority: 8 }, // Bottom-Mid
-    { x: px0, y: (py0 + py1) / 2, priority: 7 }, // Left-Mid
-    { x: px1, y: (py0 + py1) / 2, priority: 7 }, // Right-Mid
-    { x: px0 + (px1 - px0) * 0.25, y: py1, priority: 5 },
-    { x: px0 + (px1 - px0) * 0.75, y: py1, priority: 5 },
-    { x: px0 + (px1 - px0) * 0.25, y: py0, priority: 5 },
-    { x: px0 + (px1 - px0) * 0.75, y: py0, priority: 5 },
-    { x: px0, y: py0 + (py1 - py0) * 0.25, priority: 4 },
-    { x: px0, y: py0 + (py1 - py0) * 0.75, priority: 4 },
-    { x: px1, y: py0 + (py1 - py0) * 0.25, priority: 4 },
-    { x: px1, y: py0 + (py1 - py0) * 0.75, priority: 4 },
+    { x: ox0, y: oy1, priority: 11 }, // Top-Left outer corner
+    { x: ox1, y: oy1, priority: 11 }, // Top-Right outer corner
+    { x: ox0, y: oy0, priority: 11 }, // Bottom-Left outer corner
+    { x: ox1, y: oy0, priority: 11 }, // Bottom-Right outer corner
+    { x: px0, y: py1, priority: 9 }, // Top-Left corner
+    { x: px1, y: py1, priority: 9 }, // Top-Right corner
+    { x: px0, y: py0, priority: 9 }, // Bottom-Left corner
+    { x: px1, y: py0, priority: 9 }, // Bottom-Right corner
+    { x: (px0 + px1) / 2, y: oy1, priority: 8 }, // Top-Mid outer
+    { x: (px0 + px1) / 2, y: oy0, priority: 8 }, // Bottom-Mid outer
+    { x: ox0, y: (py0 + py1) / 2, priority: 8 }, // Left-Mid outer
+    { x: ox1, y: (py0 + py1) / 2, priority: 8 }, // Right-Mid outer
+    { x: px0 + (px1 - px0) * 0.25, y: oy1, priority: 5 },
+    { x: px0 + (px1 - px0) * 0.75, y: oy1, priority: 5 },
+    { x: px0 + (px1 - px0) * 0.25, y: oy0, priority: 5 },
+    { x: px0 + (px1 - px0) * 0.75, y: oy0, priority: 5 },
+    { x: ox0, y: py0 + (py1 - py0) * 0.25, priority: 4 },
+    { x: ox0, y: py0 + (py1 - py0) * 0.75, priority: 4 },
+    { x: ox1, y: py0 + (py1 - py0) * 0.25, priority: 4 },
+    { x: ox1, y: py0 + (py1 - py0) * 0.75, priority: 4 },
   ];
 
   // Score each candidate by clearance to ink strokes (clamped) + corner preference

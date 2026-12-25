@@ -8,6 +8,7 @@ import {
   FileImage,
   FileText,
   Layers,
+  Maximize2,
   PauseCircle,
   Plus,
   RefreshCw,
@@ -30,6 +31,7 @@ import type {
 } from '../core/types';
 
 interface SidebarPrepareProps {
+  widthPx: number;
   printers: PrinterProfile[];
   activePrinter: PrinterProfile;
   onSelectPrinter: (id: string) => void;
@@ -54,6 +56,8 @@ interface SidebarPrepareProps {
   onLoadCustomFont: (objId: string, file: File) => void;
   onUpdateLayerPen: (objId: string, layerId: string, penId: string) => void;
   onToggleLayerVisible: (objId: string, layerId: string) => void;
+  onOpenTextEditor: (objId: string) => void;
+  textEditorOpen: boolean;
   optimizeOrder: boolean;
   onSetOptimizeOrder: (v: boolean) => void;
   insertColorPauses: boolean;
@@ -139,6 +143,7 @@ function NumField({
 }
 
 export function SidebarPrepare({
+  widthPx,
   printers,
   activePrinter,
   onSelectPrinter,
@@ -163,6 +168,8 @@ export function SidebarPrepare({
   onLoadCustomFont,
   onUpdateLayerPen,
   onToggleLayerVisible,
+  onOpenTextEditor,
+  textEditorOpen,
   optimizeOrder,
   onSetOptimizeOrder,
   insertColorPauses,
@@ -174,7 +181,10 @@ export function SidebarPrepare({
   const selectedObj = objects.find((o) => o.id === selectedObjectId) ?? objects[0] ?? null;
 
   return (
-    <aside className="w-[330px] shrink-0 bg-[#f4f5f7] border-r border-[#d1d5db] flex flex-col min-h-0 select-none">
+    <aside
+      style={{ width: widthPx }}
+      className="shrink-0 bg-[#f4f5f7] border-r border-[#d1d5db] flex flex-col min-h-0 select-none"
+    >
       {/* Printer header */}
       <div className="p-2.5 bg-[#eceff3] border-b border-[#d6dae0] space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -217,7 +227,7 @@ export function SidebarPrepare({
               Цвет
             </button>
           </div>
-          <div className="space-y-1 max-h-[124px] overflow-y-auto pr-0.5">
+          <div className="space-y-1 max-h-[150px] overflow-y-auto pr-0.5">
             {pens.map((pen) => (
               <div
                 key={pen.id}
@@ -234,24 +244,32 @@ export function SidebarPrepare({
                   type="text"
                   value={pen.name}
                   onChange={(e) => onUpdatePen(pen.id, { name: e.target.value })}
-                  className="flex-1 min-w-0 text-[12px] text-[#1f2937] bg-transparent focus:outline-none"
+                  className="flex-1 min-w-[64px] text-[12px] text-[#1f2937] bg-transparent focus:outline-none truncate"
                 />
-                <input
-                  type="number"
-                  step={0.1}
-                  min={0.1}
-                  max={3}
-                  value={pen.widthMm}
-                  onChange={(e) =>
-                    onUpdatePen(pen.id, { widthMm: Math.max(0.1, parseFloat(e.target.value) || 0.5) })
-                  }
-                  className="w-10 text-[11px] font-mono tabular-nums text-right bg-[#f4f5f7] rounded px-1 py-0.5 border border-[#e5e7eb]"
-                  title="Толщина стержня (мм)"
-                />
+                <label
+                  className="flex items-center gap-0.5 shrink-0 bg-[#f4f5f7] rounded px-1.5 py-0.5 border border-[#e5e7eb] focus-within:border-[#00ae42]"
+                  title="Ширина / толщина стержня (мм)"
+                >
+                  <input
+                    type="number"
+                    step={0.1}
+                    min={0.1}
+                    max={5}
+                    value={pen.widthMm}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      if (Number.isFinite(val)) {
+                        onUpdatePen(pen.id, { widthMm: Math.max(0.1, val) });
+                      }
+                    }}
+                    className="no-spin w-9 text-[11px] font-mono tabular-nums text-right text-[#111827] bg-transparent focus:outline-none"
+                  />
+                  <span className="text-[10px] text-[#6b7280] select-none">мм</span>
+                </label>
                 <button
                   type="button"
                   onClick={() => onUpdatePen(pen.id, { pauseBefore: !pen.pauseBefore })}
-                  className={`p-0.5 cursor-pointer ${pen.pauseBefore ? 'text-[#d97706]' : 'text-[#cbd5e1]'}`}
+                  className={`p-0.5 shrink-0 cursor-pointer ${pen.pauseBefore ? 'text-[#d97706]' : 'text-[#cbd5e1]'}`}
                   title={pen.pauseBefore ? 'Пауза M400 U1 перед цветом включена' : 'Без паузы перед цветом'}
                 >
                   <PauseCircle className="w-3.5 h-3.5" />
@@ -259,7 +277,7 @@ export function SidebarPrepare({
                 <button
                   type="button"
                   onClick={() => onUpdatePen(pen.id, { visible: !pen.visible })}
-                  className="p-0.5 text-[#6b7280] hover:text-[#111827] cursor-pointer"
+                  className="p-0.5 shrink-0 text-[#6b7280] hover:text-[#111827] cursor-pointer"
                   title={pen.visible ? 'Скрыть цвет' : 'Показать цвет'}
                 >
                   {pen.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -268,7 +286,7 @@ export function SidebarPrepare({
                   <button
                     type="button"
                     onClick={() => onRemovePen(pen.id)}
-                    className="p-0.5 text-[#9ca3af] hover:text-[#dc2626] cursor-pointer"
+                    className="p-0.5 shrink-0 text-[#9ca3af] hover:text-[#dc2626] cursor-pointer"
                     title="Удалить ручку"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -757,12 +775,28 @@ export function SidebarPrepare({
                       </button>
                     </div>
 
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#4b5563]">Текст / формулы</span>
+                      <button
+                        type="button"
+                        onClick={() => onOpenTextEditor(selectedObj.id)}
+                        className={`h-7 px-2.5 rounded border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                          textEditorOpen
+                            ? 'bg-[#00ae42] border-[#00ae42] text-white'
+                            : 'bg-white border-[#00ae42] text-[#00ae42] hover:bg-[#f0fdf4]'
+                        }`}
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        <span>{textEditorOpen ? 'Редактор открыт' : 'Открыть редактор'}</span>
+                      </button>
+                    </div>
+
                     <textarea
                       value={selectedObj.text}
                       onChange={(e) => onUpdateObject(selectedObj.id, { text: e.target.value })}
-                      rows={8}
+                      rows={10}
                       spellCheck={false}
-                      className="w-full rounded border border-[#cbd5e1] bg-white p-2 text-[12px] font-mono leading-relaxed text-[#111827] focus:outline-none focus:border-[#00ae42] resize-y"
+                      className="w-full min-h-[210px] rounded border border-[#cbd5e1] bg-white p-2.5 text-[12.5px] font-mono leading-relaxed text-[#111827] focus:outline-none focus:border-[#00ae42] resize-y"
                       placeholder="# Заголовок&#10;Введите текст или формулу $\\frac{a}{b}$..."
                     />
 

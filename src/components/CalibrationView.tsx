@@ -25,6 +25,7 @@ import type {
 } from '../core/types';
 
 interface CalibrationViewProps {
+  widthPx: number;
   printer: PrinterProfile;
   paper: PaperConfig;
   calibration: CalibrationState;
@@ -52,6 +53,7 @@ interface CalibrationViewProps {
 const STEPS = [0.1, 1, 10, 50];
 
 export function CalibrationView({
+  widthPx,
   printer,
   paper,
   calibration,
@@ -140,11 +142,16 @@ export function CalibrationView({
   };
 
   const handleResetCorners = () => {
+    const zHome = Math.max(printer.zPauseMm, printer.zUpMm, 20);
     onUpdateCalibration({
       enabled: false,
       originShiftX: 0,
       originShiftY: 0,
       originRotationDeg: 0,
+      activeCorner: 'TL',
+      virtualX: printer.pauseParkX,
+      virtualY: printer.pauseParkY,
+      virtualZ: zHome,
       points: [
         { id: 'BL', label: 'Нижний левый', bedX: paperRect.x, bedY: paperRect.y, recorded: false },
         { id: 'BR', label: 'Нижний правый', bedX: paperRect.x + paperRect.w, bedY: paperRect.y, recorded: false },
@@ -182,7 +189,10 @@ export function CalibrationView({
   };
 
   return (
-    <aside className="w-[360px] shrink-0 bg-[#f4f5f7] border-r border-[#d1d5db] flex flex-col min-h-0 select-none">
+    <aside
+      style={{ width: widthPx }}
+      className="shrink-0 bg-[#f4f5f7] border-r border-[#d1d5db] flex flex-col min-h-0 select-none"
+    >
       <div className="p-2.5 bg-[#eceff3] border-b border-[#d6dae0]">
         <div className="grid grid-cols-3 p-0.5 rounded bg-[#dfe3e8] gap-0.5">
           {(
