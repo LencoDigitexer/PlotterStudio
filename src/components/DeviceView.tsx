@@ -75,6 +75,12 @@ export function DeviceView({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+      throw new Error(
+        'Прямая отправка FTPS:990 / MQTT:8883 недоступна в статическом режиме GitHub Pages. Скачайте .gcode и перенесите на SD-карту, либо запустите проект локально (npm run dev).',
+      );
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.ok === false) {
       throw new Error(data.error || `HTTP ${res.status}`);

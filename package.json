@@ -1,11 +1,12 @@
 {
-  "name": "react-example",
+  "name": "bambuplot-studio",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
+    "build:pages": "VITE_BASE_PATH=./ vite build",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

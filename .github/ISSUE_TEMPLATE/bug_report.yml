@@ -1,0 +1,43 @@
+name: Bug Report
+description: Сообщить об ошибке в BambuPlot Studio
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за помощь в улучшении **BambuPlot Studio**!
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Где возникла проблема?
+      options:
+        - GitHub Pages (статическая версия)
+        - Локальный запуск (npm run dev / npm start)
+        - Генерация рукописи / Markdown / LaTeX
+        - Импорт SVG / PDF / PNG
+        - Калибровка / Магниты
+        - Отправка FTPS:990 / MQTT:8883
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для воспроизведения
+      placeholder: |
+        1. Открыть вкладку ...
+        2. Загрузить файл ...
+        3. Нажать ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Принтер / прошивка / браузер
+      placeholder: Bambu Lab A1 (LAN Only), Chrome 130
