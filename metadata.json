@@ -1,0 +1,6 @@
+{
+  "name": "BambuPlot Studio",
+  "description": "Нативный 2D/3D слайсер в стиле Bambu Studio для Bambu Lab A1: рукописный текст с LaTeX и Markdown, многоцветные SVG/PDF/PNG, выравнивание по клеточкам, калибровка по 4 углам, расстановка магнитов и отправка чистого .gcode по FTPS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-bambu: #00ae42;
+  --color-bambu-hover: #00993a;
+  --color-bambu-dark: #007a2e;
+  --color-studio-bar: #2b2d30;
+  --color-studio-bar-deep: #222326;
+  --color-studio-panel: #f4f5f7;
+  --color-studio-border: #d9dce1;
+  --color-studio-canvas: #e6e8ec;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    font-family: var(--font-sans);
+  }
+
+  input[type="range"].bambu-range {
+    accent-color: #00ae42;
+  }
+
+  /* Subtle precision scrollbars matching Bambu Studio */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.32);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.52);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
